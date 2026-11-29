@@ -6,7 +6,7 @@ która pakuje ten sam plik do APK – zmieniasz grę w jednym miejscu i aktualiz
 
 ```
 web/index.html                 <- CAŁA gra (logika, grafika, dźwięk, sterowanie)
-app/                           <- powłoka Androida (WebView) + klucz podpisu
+app/                           <- powłoka Androida (WebView)
   src/main/java/.../MainActivity.kt
 .github/workflows/build.yml    <- budowanie APK + publikacja w Releases
 .github/workflows/pages.yml    <- publikacja web/ na GitHub Pages
@@ -18,7 +18,7 @@ Każdy push do `main`:
 
 1. **Build APK** buduje aplikację, wkładając do niej aktualny `web/index.html`, i wrzuca `maja-1.N.apk`
    do zakładki **Releases** (N = numer builda). Nowy APK instaluje się *na wierzch* starego,
-   bo ma wyższy `versionCode` i ten sam klucz podpisu (`app/maja-debug.keystore`).
+   bo ma wyższy `versionCode` i ten sam klucz podpisu (z sekretów `MAJA_KEYSTORE_*` w GitHub Actions).
 2. **Deploy web** (tylko gdy zmieniło się coś w `web/`) publikuje stronę na GitHub Pages.
 
 ## Pierwsze uruchomienie
@@ -70,7 +70,9 @@ Shift / X bieg (z kwiatem strzał), P pauza, M dźwięk, F pełny ekran.
 
 * Czcionka Fredoka jest pobierana z Google Fonts (APK ma na to uprawnienie INTERNET).
   Bez internetu gra używa czcionki systemowej – wszystko poza tym działa offline.
-* Klucz `app/maja-debug.keystore` jest w repo celowo (prosty podpis hobbystyczny, żeby aktualizacje działały).
-  Do publikacji w sklepie użyj własnego, tajnego klucza.
+* Klucz podpisu nie jest trzymany w repo. Ustaw sekrety `MAJA_KEYSTORE_BASE64` (plik `.jks` w base64),
+  `MAJA_KEYSTORE_PASSWORD`, `MAJA_KEY_ALIAS`, `MAJA_KEY_PASSWORD`; klucz utworzysz poleceniem
+  `keytool -genkeypair -v -keystore maja.jks -alias maja -keyalg RSA -keysize 4096 -validity 10000`.
+  Bez sekretów APK nie trafia do Releases.
 * GitHub Pages w darmowym planie wymaga publicznego repo. Postacie (Maja, Gucio, Alek, Tekla) są chronione
   prawem autorskim – to gra fanowska; nie publikuj jej w Google Play ani komercyjnie.
