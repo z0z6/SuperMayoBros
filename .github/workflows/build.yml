@@ -28,8 +28,30 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
 
+      # Klucz podpisu z sekretów: MAJA_KEYSTORE_BASE64, MAJA_KEYSTORE_PASSWORD, MAJA_KEY_ALIAS, MAJA_KEY_PASSWORD.
+      # Bez nich APK powstaje tylko jako artefakt testowy i nie trafia do Releases.
+      - name: Klucz podpisu
+        env:
+          KS_B64: ${{ secrets.MAJA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/maja.jks"
+            echo "MAJA_KEYSTORE_FILE=$RUNNER_TEMP/maja.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Brak sekretu MAJA_KEYSTORE_BASE64 – APK testowy, bez publikacji w Releases."
+          fi
+
       - name: Build APK (zawiera web/index.html)
+        env:
+          MAJA_KEYSTORE_PASSWORD: ${{ secrets.MAJA_KEYSTORE_PASSWORD }}
+          MAJA_KEY_ALIAS: ${{ secrets.MAJA_KEY_ALIAS }}
+          MAJA_KEY_PASSWORD: ${{ secrets.MAJA_KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
+
+      - name: Usuń klucz z dysku
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maja.jks"
 
       - name: Nazwa pliku
         run: cp app/build/outputs/apk/debug/app-debug.apk maja-1.${{ github.run_number }}.apk
@@ -41,6 +63,7 @@ jobs:
 
       # Gotowy link do pobrania APK na telefonie: zakładka Releases
       - uses: softprops/action-gh-release@v2
+        if: env.SIGNED == '1'
         with:
           tag_name: build-${{ github.run_number }}
           name: Maja 1.${{ github.run_number }}

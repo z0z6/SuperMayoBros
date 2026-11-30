@@ -18,13 +18,17 @@ android {
         versionName = "1.$runNumber"
     }
 
-    // Ten sam klucz przy każdym buildzie (na runnerach GitHub klucz debug byłby za każdym razem inny)
+    // Ten sam klucz przy każdym buildzie: plik z sekretów GitHub Actions (MAJA_KEYSTORE_BASE64 itd.), nigdy z repozytorium.
+    // Bez sekretów zostaje domyślny klucz debug (inny przy każdym buildzie – tylko do testów).
+    val keystorePath: String? = System.getenv("MAJA_KEYSTORE_FILE")
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("maja-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (!keystorePath.isNullOrBlank()) {
+            getByName("debug") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("MAJA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MAJA_KEY_ALIAS")
+                keyPassword = System.getenv("MAJA_KEY_PASSWORD")
+            }
         }
     }
 
